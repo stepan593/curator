@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Curator</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #14110f; color: #eadcc0; font-family: Georgia, "Times New Roman", serif; }
+    canvas { display: block; width: 100%; height: 100%; outline: none; }
+    #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center;
+               background: radial-gradient(ellipse at center, #2b2118 0%, #14110f 75%); z-index: 10; }
+    #title { font-size: clamp(40px, 9vw, 110px); letter-spacing: .12em; color: #c9a24e; text-shadow: 0 2px 24px #0008; }
+    #sub { font-size: clamp(14px, 2vw, 22px); letter-spacing: .3em; text-transform: uppercase; opacity: .7; }
+    #bar { width: min(380px, 70vw); height: 6px; border: 1px solid #8a6d35; border-radius: 4px; overflow: hidden; }
+    #fill { width: 0; height: 100%; background: #c9a24e; transition: width .2s; }
+    #play { display: none; padding: 16px 44px; font: inherit; font-size: clamp(18px, 2.4vw, 28px); letter-spacing: .15em; text-transform: uppercase; cursor: pointer;
+            color: #14110f; background: #c9a24e; border: 0; border-radius: 6px; box-shadow: 0 6px 28px #c9a24e44; }
+    #play:hover { background: #e3bd68; }
+    #hint { font-size: 15px; opacity: .6; max-width: 80vw; }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="overlay">
+    <div id="title">CURATOR</div><div id="sub"></div>
+    <div id="bar"><div id="fill"></div></div>
+    <button id="play"></button>
+    <div id="hint"></div>
+  </div>
+  <script>
+    const ru = (navigator.language || "ru").toLowerCase().startsWith("ru");
+    const T = ru ? { title: "ХРАНИТЕЛЬ", sub: "Расчисти. Собери. Выставь.", load: "Загрузка…", play: "Играть", back: "Продолжить", hint: "Игра откроется на весь экран. Esc — пауза (полноэкранный режим сохраняется). Лучше всего работает в Chrome / Edge на компьютере." }
+                   : { title: "CURATOR", sub: "Clean. Rebuild. Display.", load: "Loading…", play: "Play", back: "Resume", hint: "The game opens fullscreen. Esc pauses the game (fullscreen stays). Works best in Chrome / Edge on desktop." };
+    const $ = id => document.getElementById(id);
+    $("title").textContent = T.title; $("sub").textContent = T.sub; $("hint").textContent = T.load;
+    const canvas = $("unity-canvas"); let ready = false;
+    canvas.addEventListener("contextmenu", e => e.preventDefault());
+    // keep Tab / Space / arrows for the game
+    window.addEventListener("keydown", e => { if (["Tab", "Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault(); }, true);
+
+    async function enterFullscreen() {
+      try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: "hide" }); } catch (e) {}
+      // Keyboard Lock: Esc goes to the game (pause) instead of leaving fullscreen
+      try { if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(["Escape"]); } catch (e) {}
+      canvas.focus();
+    }
+    function showPlay(label) { $("play").textContent = label; $("play").style.display = "block"; $("bar").style.display = "none"; $("hint").textContent = T.hint; $("overlay").style.display = "flex"; }
+    $("play").addEventListener("click", async () => { await enterFullscreen(); $("overlay").style.display = "none"; });
+    document.addEventListener("fullscreenchange", () => { if (ready && !document.fullscreenElement) showPlay(T.back); });
+
+    // never show Unity's blocking alert(); a failed pointer lock (no user gesture) must not stop the game
+    window.alert = m => console.error("[unity]", m);
+    const rpl = Element.prototype.requestPointerLock;
+    if (rpl) Element.prototype.requestPointerLock = function (...a) { try { const r = rpl.apply(this, a); if (r && r.catch) r.catch(() => {}); return r; } catch (e) { console.warn(e); } };
+
+    const script = document.createElement("script");
+    script.src = "Build/Web.loader.js";
+    script.onload = () => createUnityInstance(canvas, {
+      dataUrl: "Build/Web.data.unityweb",
+      frameworkUrl: "Build/Web.framework.js.unityweb",
+      codeUrl: "Build/Web.wasm.unityweb",
+      companyName: "Fich Team", productName: "Curator", productVersion: "0.1.0",
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.25),
+    }, p => { $("fill").style.width = (100 * p) + "%"; })
+      .then(() => { ready = true; showPlay(T.play); })
+      .catch(m => { $("hint").textContent = String(m); });
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>

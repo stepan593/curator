@@ -1,0 +1,3 @@
+Графика, музыка и звуки созданы кодом.
+Шрифты (SIL Open Font License 1.1): Cormorant SC — Christian Thalmann / Catharsis Fonts; PT Sans — ParaType.
+Движок: Unity 6.
