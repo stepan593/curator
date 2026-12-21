@@ -1,3 +1,5 @@
 Графика, музыка и звуки созданы кодом.
 Шрифты (SIL Open Font License 1.1): Cormorant SC — Christian Thalmann / Catharsis Fonts; PT Sans — ParaType.
 Движок: Unity 6.
+
+3D models: photoscanned props (furniture, vases, clocks, chandeliers, plants, chests, etc.) from Poly Haven (https://polyhaven.com), licensed CC0.
